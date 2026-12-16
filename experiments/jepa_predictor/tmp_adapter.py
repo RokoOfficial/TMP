@@ -8,6 +8,7 @@ TMP's original ordering.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Sequence, Tuple
 
 from predictor import CandidatePlanner, TransitionPredictor
@@ -46,16 +47,22 @@ class TMPPredictionAdapter:
         if not original:
             return RankingResult(original, False, "empty_candidate_set")
 
+        # Validate before unpacking, hashing, or sorting untrusted candidates.
+        for candidate in original:
+            if not isinstance(candidate, (tuple, list)) or len(candidate) != 2:
+                return RankingResult(original, False, "invalid_candidate")
+            name, weight = candidate
+            if (
+                not isinstance(name, str)
+                or not name
+                or not isinstance(weight, (int, float))
+                or not isfinite(float(weight))
+            ):
+                return RankingResult(original, False, "invalid_candidate")
+
         names = [name for name, _ in original]
         if len(set(names)) != len(names):
             return RankingResult(original, False, "duplicate_candidate")
-
-        if any(
-            not isinstance(name, str) or not name
-            or not isinstance(weight, (int, float))
-            for name, weight in original
-        ):
-            return RankingResult(original, False, "invalid_candidate")
 
         if any(
             self.predictor.observations(name) < self.min_observations

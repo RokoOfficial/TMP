@@ -1,0 +1,78 @@
+# TMP — validation record and dual-track usage
+
+Date: 2026-12-16
+
+## Branches and preservation
+
+The repository keeps two separate tracks:
+
+- `main`: original project branch; unchanged by the JEPA-inspired experiment.
+- `baseline/original-main-2026-12-16`: preservation branch created from the `main` HEAD on 2026-12-16. It is an archival snapshot of the original baseline at that date.
+- `experiment/jepa-predictive-layer`: isolated experimental implementation.
+
+The baseline snapshot and the experimental branch are both available in the same repository. No merge into `main` is implied or authorized by this documentation.
+
+## How to use either track
+
+Clone once:
+
+```bash
+git clone https://github.com/RokoOfficial/TMP.git
+cd TMP
+```
+
+Use the original baseline:
+
+```bash
+git switch main
+# or, for the preserved dated snapshot:
+git switch --track origin/baseline/original-main-2026-12-16
+```
+
+Use the JEPA-inspired experiment:
+
+```bash
+git switch --track origin/experiment/jepa-predictive-layer
+```
+
+To compare the two tracks:
+
+```bash
+git diff main...experiment/jepa-predictive-layer
+```
+
+Keep experiments on the experimental branch. Do not copy the experimental adapter into the baseline or merge it into `main` until the benchmark acceptance gates in `JEPA_INTEGRATION_PLAN.md` have been met and reviewed.
+
+## Unit-test validation
+
+Recorded result for the experimental Predictor and TMP advisory adapter:
+
+- Tests: **10**
+- Passed: **10**
+- Failed: **0**
+- Runtime reported by the isolated test run: **0.001 s**
+- Process exit code: **0**
+
+Coverage:
+- Predictor: numeric normalization, mean action-delta prediction, goal-directed candidate ranking, unknown-action rejection, and dimension mismatch rejection.
+- TMP adapter: authorized-candidate preservation, insufficient-evidence fallback, empty candidate fallback, duplicate candidate fallback, and invalid-dimension fallback.
+
+### Execution provenance and limits
+
+The tests were executed in an isolated Python runner using the four source files fetched from the GitHub experimental branch at validation time. They were **not** executed on GitHub Actions and were **not** executed in the user's Termux environment.
+
+These are unit tests of the scaffold and adapter mechanics. They do not demonstrate:
+- neural JEPA training or learned visual representations;
+- V-JEPA 2-AC compatibility;
+- improved TMP task success, routing quality, or runtime performance;
+- safe production readiness.
+
+## Next validation gate
+
+Run a reproducible A/B benchmark on identical deterministic tasks:
+
+A. Original TMP baseline.
+B. TMP with predictor advisory ranking.
+C. TMP with predictor ranking plus confidence/evidence threshold and fallback.
+
+Use an independent task oracle; non-empty execution output is not sufficient evidence of task success. Record success, ranking accuracy/regret, prediction error, latency, fallback rate, and regressions. Keep both tracks available throughout evaluation.

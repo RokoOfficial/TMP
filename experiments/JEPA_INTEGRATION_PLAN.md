@@ -1,0 +1,81 @@
+# TMP × JEPA — experimental integration plan
+
+Status: Phase C / isolated prototype. This branch does not alter production TMP code.
+
+## Research boundary
+
+The prototype in `jepa_predictor/` is **JEPA-inspired only**:
+- `LatentStateEncoder` is a deterministic numeric feature adapter, not a trained encoder.
+- `TransitionPredictor` estimates mean action-conditioned latent deltas from observed transitions.
+- `CandidatePlanner` ranks one-step candidates by L2 distance to a goal state.
+- It does not process images/video, train a neural network, implement EMA target encoders, or reproduce V-JEPA 2-AC/CEM.
+
+## Intended TMP boundary
+
+Keep the original TMP cycle intact:
+
+`X_t → M_t → A_t → G_t → S_t → E_t → R_t → A_(t+1)`
+
+Add an optional experimental prediction interface before selection/execution:
+
+`z_t = Encoder(state_t)`
+`z_hat_(t+1|a) = Predictor(z_t, a)`
+`energy(a) = distance(z_hat_(t+1|a), z_goal)`
+`candidate_order = Planner(candidates, energy)`
+
+The planner must return a ranking only. TMP policy/rules retain authority over allowed actions; Motor11 remains the execution boundary. No predicted outcome is treated as observed success.
+
+## Required benchmark design
+
+Run identical deterministic task sets against:
+1. Baseline TMP.
+2. TMP + predictor ranking (prediction advisory only).
+3. TMP + predictor ranking and confidence threshold / fallback to baseline.
+
+Record task ID, allowed candidates, predicted state, predicted energy, selected candidate, actual outcome, latency, execution count, and prediction error. Use held-out transitions; do not train and evaluate on the same transitions.
+
+Metrics:
+- task success measured by an independent task oracle, not non-empty output;
+- top-1 action accuracy where a known best action exists;
+- latent prediction error (MAE/L1 and L2);
+- calibration by confidence/error buckets;
+- routing regret versus the best valid candidate;
+- latency and memory overhead;
+- fallback rate and regression rate versus baseline.
+
+Acceptance gates:
+- no production integration until tests pass and baseline comparison shows repeatable improvement;
+- no action may bypass TMP authorization or Motor11;
+- fallback to baseline when model has no evidence, low confidence, invalid dimensions, or non-finite output;
+- preserve deterministic replay and log model/version/data identifiers.
+
+## Phase 1 — current branch
+
+Use only standard-library Python for the scaffold and unit tests. Run:
+
+```bash
+python -m unittest discover -s experiments/jepa_predictor -p 'test_*.py' -v
+```
+
+This tests software mechanics only; it is not evidence of JEPA learning or world-model capability.
+
+## Phase 2 — official V-JEPA 2-AC adapter
+
+Official source: https://github.com/facebookresearch/vjepa2
+
+The official repository documents V-JEPA 2, V-JEPA 2.1, and V-JEPA 2-AC. The action-conditioned checkpoint is based on the V-JEPA 2 ViT-g encoder; the documented Hub entry point is `torch.hub.load('facebookresearch/vjepa2', 'vjepa2_ac_vit_giant')`.
+
+Integration prerequisites:
+- separate supported Python/PyTorch environment and compatible accelerator (official docs strongly recommend CUDA);
+- recorded commit, checkpoint checksum, model config, preprocessing and input frame contract;
+- action/state schema mapping from TMP task context to robot/action-conditioned inputs;
+- explicit hardware/simulator boundary. Do not send TMP software tasks as robot actions without a defined environment and action semantics.
+
+V-JEPA 2.1 is a newer dense visual representation family in the same repository, but it is not automatically a drop-in replacement for the V-JEPA 2-AC action-conditioned checkpoint. Validate encoder/predictor compatibility before attempting substitution.
+
+## Risks / open questions
+
+- TMP tasks are symbolic/software tasks; V-JEPA 2-AC is trained for visual robot manipulation. A direct semantic mapping is not justified.
+- A numeric latent toy model is only an interface test.
+- Mean-delta dynamics can fail on multimodal or state-dependent transitions.
+- Goal distance alone may reward invalid or unsafe candidates; constraints and task oracle remain authoritative.

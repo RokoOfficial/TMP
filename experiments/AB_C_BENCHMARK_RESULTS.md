@@ -50,8 +50,8 @@ The task oracle is independent of the predictor: it computes the true next state
 
 ## First observed results
 
-GitHub Actions run: [#4 — commit 2b289d2](https://github.com/RokoOfficial/TMP/actions/runs/50018672874)  
-Runtime inspected: Ubuntu hosted runner, CPython 3.11.18.
+GitHub Actions run: [#13 — commit 8e99462](https://github.com/RokoOfficial/TMP/actions/runs/50019169686)  
+Runtime inspected: Ubuntu hosted runners, CPython 3.11.18 and 3.12.
 
 | Metric | A — Baseline | B — Predictor | C — Predictor + fallback |
 |---|---:|---:|---:|
@@ -60,7 +60,7 @@ Runtime inspected: Ubuntu hosted runner, CPython 3.11.18.
 | Top-1 oracle accuracy | 33.33% | 100% | 100% |
 | Mean routing regret | 1.1381 | 0.0000 | 0.0000 |
 | Mean prediction error (L2) | N/A | 0.0000 | 0.0000 |
-| Mean decision latency (ms) | 0.00185 | 0.01471 | 0.03117 |
+| Mean decision latency (ms) | 0.00233 | 0.02013 | 0.05015 |
 
 Latency is measured around the decision function in a hosted CI runner; it is not end-to-end TMP or Motor11 latency and should not be compared across machines as a stable performance claim.
 
@@ -77,27 +77,27 @@ A separate cold-start case included an authorized candidate with no transition o
 GitHub Actions run #4 completed successfully on Python 3.11 and Python 3.12. The Python 3.11 job log reports **14 tests passed, 0 failed**; the Python 3.12 matrix job also completed successfully. This includes the original 10 Predictor/adapter tests and four benchmark tests. The benchmark is also executed from the test suite, so its deterministic JSON metrics appear in the job log.
 
 
-## State-dependent stress test
+## State-dependent stress test and confidence-gate improvement
 
-A second regime was added to test a known limitation of the current predictor: it stores one global mean delta per action and does not condition the transition on the current state.
+A stress regime was added to test a known limitation: the predictor initially stored one global mean delta per action and did not condition the transition on the current state.
 
-In this fixture, the true `code` action moves +3 on the positive-x side and -1 on the negative-x side. Training is balanced across both sides, so the learned global mean is +1. At a positive-x held-out state, the baseline semantic hint chooses `code` and reaches the goal; both the unguarded predictor and the current evidence-only fallback adapter choose `web` instead. The predicted `code` next-state error is L2 = **2.0**.
+In this fixture, the true `code` action moves +3 on the positive-x side and -1 on the negative-x side. Training is balanced across both sides, so the global mean delta is +1. At a positive-x held-out state, the unguarded predictor chooses `web` instead of `code`; its predicted `code` next-state error is L2 = **2.0**.
+
+That failure led to a concrete change: `TransitionPredictor` now tracks per-action delta dispersion, and `TMPPredictionAdapter` checks the empirical RMS standard deviation of each candidate's observed deltas. With the default `max_uncertainty=0.5`, the adapter rejects the high-dispersion `code` model and falls back to the original candidate order.
 
 | Policy | Selected action | Actual task success |
 |---|---|---:|
 | TMP semantic baseline | code | Yes |
 | Predictor advisory | web | No |
-| Predictor + evidence fallback | web | No |
+| Predictor + uncertainty fallback | code (fallback) | Yes |
 
-The adapter does not fall back here because it has enough observations for every candidate. This exposes a gap: **sample count is not confidence**. The current fallback gate checks evidence quantity, but it does not detect state-dependent model error or distribution shift.
+The updated result is recorded in CI run #13. The stress case now verifies that the adapter detects the high-dispersion transition and safely preserves the baseline order.
 
-This is a useful negative result. The next implementation should add a prediction-error/confidence gate, preferably calibrated on held-out transitions, and should retain baseline routing when the model is uncertain. Merely increasing `min_observations` would not solve a systematically misspecified transition model.
-
-The latest CI run [#7](https://github.com/RokoOfficial/TMP/actions/runs/50018927611) reports **15/15 tests passed on Python 3.11**; the Python 3.12 matrix job is still pending at the time this report was updated.
+**Limit:** empirical dispersion is a useful uncertainty heuristic, not calibrated epistemic confidence. It catches this mixed-transition fixture, but it cannot guarantee detection of systematic model bias, unseen regimes, or distribution shifts that are not represented in the observed transitions.
 
 ## Interpretation — what this proves and what it does not
 
-The result demonstrates that the current mean-delta predictor can improve routing on this deliberately bounded stationary synthetic environment. It also confirms that the adapter preserves the authorized candidate set and falls back when one candidate lacks sufficient evidence.
+The stationary fixture demonstrates that the mean-delta predictor can improve routing under a fixed transition law. The state-dependent stress fixture then demonstrates both a failure of the unguarded predictor and a successful recovery by the new empirical-dispersion fallback. This validates the adapter's safety behavior on these controlled fixtures, not broad real-world generalization.
 
 It does **not** establish that the Predictor improves real TMP tasks, arbitrary state transitions, generalization, or Motor11 execution. The environment uses fixed action deltas, and the predictor is evaluated on the same stationary transition law from which its action means were estimated. This is a controlled interface/algorithm sanity check, not a broad generalization benchmark.
 

@@ -67,15 +67,11 @@ These are unit tests of the scaffold and adapter mechanics. They do not demonstr
 - improved TMP task success, routing quality, or runtime performance;
 - safe production readiness.
 
-## Next validation gate
+## A/B/C benchmark — first result
 
-Run a reproducible A/B benchmark on identical deterministic tasks:
+A deterministic 60-task decision-boundary benchmark has now been implemented and executed in GitHub Actions. Results and equations are recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md): baseline success 33.33%, Predictor advisory 100%, Predictor plus fallback 100%; cold-start fallback preserved the candidate order. The test suite now contains 14 tests and the CI workflow runs them on Python 3.11 and 3.12.
 
-A. Original TMP baseline.
-B. TMP with predictor advisory ranking.
-C. TMP with predictor ranking plus confidence/evidence threshold and fallback.
-
-Use an independent task oracle; non-empty execution output is not sufficient evidence of task success. Record success, ranking accuracy/regret, prediction error, latency, fallback rate, and regressions. Keep both tracks available throughout evaluation.
+This is not yet a full original TMP + Motor11 comparison. The legacy repository snapshot is missing `utils/helpers.py`, `data/embeddings.json`, and `data/patterns.json`, so the original validators cannot currently be executed end-to-end from this checkout. The synthetic benchmark uses stationary fixed action deltas and must not be interpreted as generalization or production performance.
 
 ## Continuous validation on GitHub
 
@@ -85,6 +81,8 @@ A GitHub Actions workflow has now been added at `.github/workflows/jepa-predicto
 - Runs on pull requests targeting `main` when predictor code or the workflow changes.
 - Can also be started manually with `workflow_dispatch`.
 - Tests Python 3.11 and 3.12 using the standard-library `unittest` runner.
-- First GitHub Actions run: **success** (run `50017871807`). Both matrix jobs, Python 3.11 and Python 3.12, completed successfully, including the unit-test step. This is the first CI confirmation of the test suite on GitHub.
+- First GitHub Actions run: **success** (run `50017871807`), validating the initial 10-test suite on Python 3.11 and 3.12.
+- A/B/C benchmark run: **success** (run `50018558850`), 14 tests passed on Python 3.11 and both matrix jobs succeeded.
+- Strengthened benchmark assertions: **success** (run `50018672874`), both Python matrix jobs completed successfully.
 
-The workflow validates unit-test mechanics only. It does not replace the A/B/C benchmark or authorize merging into `main`.
+The workflow validates unit-test mechanics and the deterministic benchmark harness. It does not validate the full legacy TMP/Motor11 execution path, neural JEPA training, V-JEPA 2-AC compatibility, or authorize merging into `main`.

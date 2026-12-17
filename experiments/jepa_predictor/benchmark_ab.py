@@ -176,6 +176,7 @@ def run_benchmark():
             },
             calls={
                 "BIND_STATE": bind_state,
+                "BIND_CANDIDATES": bind_candidates,
                 "PREDICT": predict,
                 "PLAN": plan,
                 "GATE": gate,

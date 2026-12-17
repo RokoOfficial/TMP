@@ -1,9 +1,9 @@
 """Safe advisory adapter between TMP candidate selection and the predictor.
 
 The adapter never executes work, changes candidate weights, or authorizes an
-action. It only reorders an already-authorized candidate list when every
-candidate has enough observed transition evidence. Otherwise it preserves
-TMP's original ordering.
+action. It only reorders an already-authorized candidate list when every candidate
+has enough observations and low empirical transition dispersion. Otherwise
+it preserves TMP's original ordering.
 """
 from __future__ import annotations
 

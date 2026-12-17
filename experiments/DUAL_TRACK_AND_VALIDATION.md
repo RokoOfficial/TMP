@@ -59,7 +59,7 @@ Coverage:
 
 ### Execution provenance and limits
 
-The tests were executed in an isolated Python runner using the four source files fetched from the GitHub experimental branch at validation time. They were **not** executed on GitHub Actions and were **not** executed in the user's Termux environment.
+The initial 10/10 test result was obtained in an isolated Python runner using the four source files fetched from the GitHub experimental branch; that particular run was not executed in the user's Termux environment. A subsequent GitHub Actions run (documented below) also passed on Python 3.11 and 3.12.
 
 These are unit tests of the scaffold and adapter mechanics. They do not demonstrate:
 - neural JEPA training or learned visual representations;

@@ -50,7 +50,7 @@ Metrics:
 Acceptance gates:
 - no production integration until tests pass and baseline comparison shows repeatable improvement;
 - no action may bypass TMP authorization or Motor11;
-- fallback to baseline when model has no evidence, low confidence, invalid dimensions, or non-finite output;
+- fallback to baseline when model has no evidence, high empirical transition dispersion, low calibrated confidence, invalid dimensions, or non-finite output;
 - preserve deterministic replay and log model/version/data identifiers.
 
 ## Phase 1 — current branch

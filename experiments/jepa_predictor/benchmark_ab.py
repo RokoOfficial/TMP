@@ -12,6 +12,11 @@ from statistics import mean
 
 from predictor import CandidatePlanner, TransitionPredictor
 from tmp_adapter import TMPPredictionAdapter
+from openroko_dsl import (
+    PREDICTOR_CONTROL_PROGRAM,
+    compile_program,
+    execute_program,
+)
 
 ACTIONS = ("code", "texto", "web")
 DELTAS = {"code": (1.0, 0.0), "texto": (0.0, 1.0), "web": (-1.0, 0.0)}
@@ -100,6 +105,9 @@ def run_benchmark():
         predictions = {item.action: item.predicted_state for item in ranked}
         return ranked[0].action, predictions
 
+    c_decisions = []
+    d_decisions = []
+
     def choose_c(task):
         original = tuple((action, 1.0 / len(ACTIONS)) for action in ACTIONS)
         result = adapter.rank(task["state"], task["goal"], original)
@@ -108,13 +116,81 @@ def run_benchmark():
                 item.action: item.predicted_state
                 for item in planner.rank(task["state"], task["goal"], ACTIONS)
             }
-            return result.candidates[0][0], predictions
-        return baseline_rank(task), None
+            selected = result.candidates[0][0]
+            c_decisions.append(selected)
+            return selected, predictions
+        selected = baseline_rank(task)
+        c_decisions.append(selected)
+        return selected, None
+
+    # Compile once: the same OPENROKO program orchestrates every held-out task.
+    openroko_program = compile_program(PREDICTOR_CONTROL_PROGRAM)
+
+    def choose_d(task):
+        context = {"task": task}
+
+        def bind_state(ctx):
+            ctx["state"] = ctx["task"]["state"]
+
+        def bind_candidates(ctx):
+            ctx["candidate_names"] = ACTIONS
+            ctx["original_candidates"] = tuple(
+                (action, 1.0 / len(ACTIONS)) for action in ACTIONS
+            )
+
+        def bind_decision(ctx):
+            ctx["decision_phase"] = "ready_to_emit"
+
+        def predict(ctx):
+            ctx["predicted_ranking"] = planner.rank(
+                ctx["state"], ctx["task"]["goal"], ctx["candidate_names"]
+            )
+
+        def plan(ctx):
+            ctx["plan"] = tuple(item.action for item in ctx["predicted_ranking"])
+
+        def gate(ctx):
+            guarded = adapter.rank(
+                ctx["state"], ctx["task"]["goal"], ctx["original_candidates"]
+            )
+            if guarded.applied:
+                ctx["selected"] = guarded.candidates[0][0]
+                ctx["predictions"] = {
+                    item.action: item.predicted_state
+                    for item in ctx["predicted_ranking"]
+                }
+            else:
+                ctx["selected"] = baseline_rank(ctx["task"])
+                ctx["predictions"] = None
+
+        def emit(ctx):
+            ctx["RESULT"] = (ctx["selected"], ctx["predictions"])
+
+        execution = execute_program(
+            openroko_program,
+            context,
+            state_operations={
+                "STATE": bind_state,
+                "CANDIDATES": bind_candidates,
+                "DECISION": bind_decision,
+            },
+            calls={
+                "BIND_STATE": bind_state,
+                "PREDICT": predict,
+                "PLAN": plan,
+                "GATE": gate,
+                "EMIT": emit,
+            },
+        )
+        selected, predicted = execution.value
+        d_decisions.append(selected)
+        return selected, predicted
 
     results = [
         score_policy("A_TMP_baseline", tasks, choose_a),
         score_policy("B_predictor_advisory", tasks, choose_b),
         score_policy("C_predictor_with_fallback", tasks, choose_c),
+        score_policy("D_openroko_symbolic_control", tasks, choose_d),
     ]
 
     # Cold-start gate: no evidence for one authorized candidate -> preserve order.
@@ -181,7 +257,7 @@ def run_benchmark():
     }
 
     payload = {
-        "benchmark": "TMP deterministic routing A/B/C",
+        "benchmark": "TMP deterministic routing A/B/C/D with OPENROKO V6.1",
         "dataset": {
             "held_out_tasks": len(tasks),
             "candidate_actions": list(ACTIONS),
@@ -190,13 +266,23 @@ def run_benchmark():
             "train_test_overlap": False,
         },
         "results": results,
+        "openroko_control": {
+            "program": PREDICTOR_CONTROL_PROGRAM,
+            "compiled_action_count": len(openroko_program.actions),
+            "calls_per_pass": sum(len(action.calls) for action in openroko_program.actions),
+            "recurrent_marker_declared": openroko_program.recurrent,
+            "execution_passes_per_task": 1,
+            "decisions_identical_to_C": c_decisions == d_decisions,
+            "decision_count": len(d_decisions),
+            "interpretation": "D uses the same predictor and fallback as C; only control-flow orchestration is expressed through OPENROKO.",
+        },
         "state_dependent_stress": stress,
         "cold_start": {
             "fallback_applied": not cold_result.applied,
             "reason": cold_result.reason,
             "candidate_order_preserved": cold_result.candidates == cold_original,
         },
-        "scope": "Synthetic decision-boundary benchmark; not full TMP/Motor11 or neural JEPA validation.",
+        "scope": "Synthetic decision-boundary and symbolic-control benchmark; not full TMP/Motor11 or neural JEPA validation. D measures interpreter overhead, not LLM reasoning speed.",
     }
     print(json.dumps(payload, indent=2, sort_keys=True))
     return payload

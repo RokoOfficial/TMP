@@ -28,6 +28,9 @@ class PredictorTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.model.predict((0, 0), "unknown")
 
+    def test_stationary_action_has_zero_empirical_uncertainty(self):
+        self.assertAlmostEqual(self.model.uncertainty("move_x"), 0.0)
+
     def test_dimension_mismatch_rejected(self):
         with self.assertRaises(ValueError):
             self.model.observe((0, 0), "bad", (1, 2, 3))

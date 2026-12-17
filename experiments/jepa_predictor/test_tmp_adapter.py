@@ -41,6 +41,19 @@ class TMPPredictionAdapterTests(unittest.TestCase):
         self.assertEqual(result.reason, "duplicate_candidate")
         self.assertEqual(result.candidates, original)
 
+    def test_high_transition_uncertainty_falls_back(self):
+        model = TransitionPredictor()
+        model.observe((1, 0), "stateful", (4, 0))
+        model.observe((-1, 0), "stateful", (-2, 0))
+        model.observe((0, 0), "stable", (0, 1))
+        model.observe((0, 1), "stable", (0, 2))
+        adapter = TMPPredictionAdapter(model, min_observations=2, max_uncertainty=0.5)
+        original = (("stateful", 0.6), ("stable", 0.4))
+        result = adapter.rank((1, 0), (4, 0), original)
+        self.assertFalse(result.applied)
+        self.assertEqual(result.reason, "high_model_uncertainty")
+        self.assertEqual(result.candidates, original)
+
     def test_invalid_dimension_falls_back(self):
         original = (("move_x", 0.5), ("move_y", 0.5))
         result = self.adapter.rank((0, 0, 0), (1, 0, 0), original)

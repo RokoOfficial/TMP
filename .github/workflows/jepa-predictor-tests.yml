@@ -1,0 +1,36 @@
+name: JEPA-inspired Predictor unit tests
+
+on:
+  push:
+    branches:
+      - experiment/jepa-predictive-layer
+    paths:
+      - "experiments/jepa_predictor/**"
+      - ".github/workflows/jepa-predictor-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "experiments/jepa_predictor/**"
+      - ".github/workflows/jepa-predictor-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run Predictor and TMP adapter tests
+        run: python -m unittest discover -s experiments/jepa_predictor -p 'test_*.py' -v

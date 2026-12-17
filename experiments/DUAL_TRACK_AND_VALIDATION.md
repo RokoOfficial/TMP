@@ -69,7 +69,7 @@ These are unit tests of the scaffold and adapter mechanics. They do not demonstr
 
 ## A/B/C benchmark — first result
 
-A deterministic 60-task decision-boundary benchmark has now been implemented and executed in GitHub Actions. Results and equations are recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md): baseline success 33.33%, Predictor advisory 100%, Predictor plus fallback 100%; cold-start fallback preserved the candidate order. The test suite now contains 14 tests and the CI workflow runs them on Python 3.11 and 3.12.
+A deterministic 60-task decision-boundary benchmark has now been implemented and executed in GitHub Actions. Results and equations are recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md): baseline success 33.33%, Predictor advisory 100%, Predictor plus fallback 100%; cold-start fallback preserved the candidate order. The test suite now contains 15 tests. The stationary benchmark passes for the predictor, but a state-dependent stress test demonstrates that both predictor policies can fail when one global action-delta mean is misspecified; the evidence-count fallback does not catch this. The latest run #7 has 15/15 tests passing on Python 3.11; Python 3.12 is pending.
 
 This is not yet a full original TMP + Motor11 comparison. The legacy repository snapshot is missing `utils/helpers.py`, `data/embeddings.json`, and `data/patterns.json`, so the original validators cannot currently be executed end-to-end from this checkout. The synthetic benchmark uses stationary fixed action deltas and must not be interpreted as generalization or production performance.
 

@@ -7,7 +7,6 @@ This module intentionally does not invent model results or assume an API.
 from __future__ import annotations
 
 import json
-import re
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping

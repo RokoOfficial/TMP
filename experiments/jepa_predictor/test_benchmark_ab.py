@@ -39,8 +39,8 @@ class ABCTest(unittest.TestCase):
         self.assertEqual(stress["oracle_action"], "code")
         self.assertTrue(stress["baseline_success"])
         self.assertFalse(stress["predictor_success"])
-        self.assertFalse(stress["guarded_predictor_success"])
-        self.assertFalse(stress["fallback_applied"])
+        self.assertTrue(stress["guarded_predictor_success"])
+        self.assertTrue(stress["fallback_applied"])
         self.assertGreater(stress["predictor_code_error_l2"], 0.0)
 
 

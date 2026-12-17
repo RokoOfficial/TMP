@@ -29,7 +29,7 @@ class Case:
             lines.extend(f"^{call}" for call in calls)
             lines.append("≠")
         lines.extend((f"Ω {self.result_name}", "]", "∞"))
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def expected(self) -> dict[str, Any]:
         return {
@@ -131,7 +131,7 @@ def build_prompt(case: Case, representation: str) -> str:
         payload = case.openroko()
     else:
         raise ValueError(f"unknown representation: {representation}")
-    return SHARED_INSTRUCTION + "\\nTASK:\\n" + payload
+    return SHARED_INSTRUCTION + "\nTASK:\n" + payload
 
 
 def parse_structured_output(output: str) -> dict[str, Any]:

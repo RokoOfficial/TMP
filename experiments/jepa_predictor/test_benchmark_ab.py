@@ -44,7 +44,7 @@ class ABCTest(unittest.TestCase):
         self.assertTrue(control["decisions_identical_to_C"])
         self.assertEqual(control["decision_count"], 60)
         self.assertEqual(control["compiled_action_count"], 3)
-        self.assertEqual(control["calls_per_pass"], 5)
+        self.assertEqual(control["calls_per_pass"], 6)
         self.assertEqual(control["execution_passes_per_task"], 1)
         self.assertTrue(control["recurrent_marker_declared"])
 

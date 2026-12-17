@@ -134,7 +134,7 @@ Policy D uses the same predictor, planner, uncertainty gate, fallback, task set,
 
 ### Observed parity
 
-A local Python smoke harness executed the parser/executor and the 60-task C/D decision path after correcting an ordering defect found in the first smoke test (candidate binding now occurs before prediction).
+A local Python smoke reproduction, transcribed from the experimental branch implementation, exercised the parser/executor and the 60-task C/D decision path after correcting an ordering defect found in the first smoke test (candidate binding now occurs before prediction). This was not a full checkout-based unittest run.
 
 | Check | Observation |
 |---|---|
@@ -150,7 +150,7 @@ The first smoke test caught a real sequencing error: prediction was invoked befo
 
 ### Performance interpretation
 
-In one local micro-run, mean decision latency was approximately 0.0348 ms for C and 0.0402 ms for D (about 1.16× for D). This single micro-measurement is not stable evidence and must not be generalized across machines or runs. It indicates that the current Python interpreter adds dispatch overhead rather than accelerating raw execution.
+In one local smoke micro-run, mean decision latency was approximately 0.0348 ms for C and 0.0402 ms for D (about 1.16× for D). This single micro-measurement is not stable evidence and must not be generalized across machines or runs. It indicates that the current Python interpreter adds dispatch overhead rather than accelerating raw execution.
 
 **Conclusion:** policy D preserved C's decisions and made the control sequence explicit and mechanically checkable. It has not demonstrated faster LLM reasoning, lower token consumption, or lower end-to-end TMP latency. Those require separate measurements using actual model prompts/tokenization and, later, the complete TMP/Motor11 execution path.
 

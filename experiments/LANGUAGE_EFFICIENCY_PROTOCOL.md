@@ -57,7 +57,10 @@ Metrics recorded:
 - exact semantic match rate;
 - mean inference latency;
 - prompt and output tokens when a matching tokenizer is supplied;
-- raw model outputs and per-trial errors.
+- raw model outputs and per-trial errors;
+- paired per-task/repetition exact-match wins, ties and losses;
+- paired OPENROKO/natural-language latency ratios;
+- paired prompt-token differences when a tokenizer is supplied.
 
 The harness records a declared model label and decoding configuration, but cannot independently verify the provider's actual model/version. That must be confirmed by the runner.
 

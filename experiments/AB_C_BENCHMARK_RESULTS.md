@@ -50,7 +50,7 @@ The task oracle is independent of the predictor: it computes the true next state
 
 ## First observed results
 
-GitHub Actions run: [#3 — commit 42f7b4c](https://github.com/RokoOfficial/TMP/actions/runs/50018558850)  
+GitHub Actions run: [#4 — commit 2b289d2](https://github.com/RokoOfficial/TMP/actions/runs/50018672874)  
 Runtime inspected: Ubuntu hosted runner, CPython 3.11.18.
 
 | Metric | A — Baseline | B — Predictor | C — Predictor + fallback |
@@ -60,7 +60,7 @@ Runtime inspected: Ubuntu hosted runner, CPython 3.11.18.
 | Top-1 oracle accuracy | 33.33% | 100% | 100% |
 | Mean routing regret | 1.1381 | 0.0000 | 0.0000 |
 | Mean prediction error (L2) | N/A | 0.0000 | 0.0000 |
-| Mean decision latency (ms) | 0.0018 | 0.0144 | 0.0310 |
+| Mean decision latency (ms) | 0.00185 | 0.01471 | 0.03117 |
 
 Latency is measured around the decision function in a hosted CI runner; it is not end-to-end TMP or Motor11 latency and should not be compared across machines as a stable performance claim.
 
@@ -74,7 +74,7 @@ A separate cold-start case included an authorized candidate with no transition o
 
 ### Automated tests
 
-GitHub Actions run #3 completed successfully on Python 3.11 and Python 3.12. The Python 3.11 job log reports **14 tests passed, 0 failed**. This includes the original 10 Predictor/adapter tests and four benchmark tests. The benchmark is also executed from the test suite, so its deterministic JSON metrics appear in the job log.
+GitHub Actions run #4 completed successfully on Python 3.11 and Python 3.12. The Python 3.11 job log reports **14 tests passed, 0 failed**; the Python 3.12 matrix job also completed successfully. This includes the original 10 Predictor/adapter tests and four benchmark tests. The benchmark is also executed from the test suite, so its deterministic JSON metrics appear in the job log.
 
 ## Interpretation — what this proves and what it does not
 

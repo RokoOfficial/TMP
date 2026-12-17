@@ -29,12 +29,16 @@ class TMPPredictionAdapter:
         self,
         predictor: TransitionPredictor,
         min_observations: int = 2,
+        max_uncertainty: float = 0.5,
     ) -> None:
         if min_observations < 1:
             raise ValueError("min_observations must be at least 1")
+        if not isinstance(max_uncertainty, (int, float)) or not isfinite(float(max_uncertainty)) or max_uncertainty < 0:
+            raise ValueError("max_uncertainty must be finite and non-negative")
         self.predictor = predictor
         self.planner = CandidatePlanner(predictor)
         self.min_observations = min_observations
+        self.max_uncertainty = float(max_uncertainty)
 
     def rank(
         self,
@@ -69,6 +73,12 @@ class TMPPredictionAdapter:
             for name in names
         ):
             return RankingResult(original, False, "insufficient_evidence")
+
+        if any(
+            self.predictor.uncertainty(name) > self.max_uncertainty
+            for name in names
+        ):
+            return RankingResult(original, False, "high_model_uncertainty")
 
         try:
             ranked = self.planner.rank(state, goal, names)

@@ -37,6 +37,8 @@ class Case:
                 {"state": state, "calls": list(calls)}
                 for state, calls in self.state_and_calls
             ],
+            "box_count": 1,
+            "recurrent": True,
             "result": self.result_name,
         }
 
@@ -101,7 +103,7 @@ CASES = (
 
 SHARED_INSTRUCTION = """You are evaluating a control-flow instruction. Interpret the
 provided task and return ONLY valid JSON with this exact schema:
-{"actions":[{"state":"UPPERCASE_NAME","calls":["UPPERCASE_CALL"]}],"result":"UPPERCASE_NAME"}.
+{"actions":[{"state":"UPPERCASE_NAME","calls":["UPPERCASE_CALL"]}],"box_count":1,"recurrent":true,"result":"UPPERCASE_NAME"}.
 The task may be natural language or OPENROKO V6.1. Shared OPENROKO legend:
 [] encloses a BOX; (NAME)⁰ begins a named state operation; ^NAME invokes a
 registered CALL; ≠ ends the current action before the next action begins;
@@ -124,7 +126,7 @@ def make_tiktoken_counter(model_name: str) -> Callable[[str], int]:
 
 def build_prompt(case: Case, representation: str) -> str:
     if representation == "natural_language":
-        payload = case.natural_language
+        payload = "Use exactly one enclosing BOX and declare the architecture recurrent. " + case.natural_language
     elif representation == "openroko":
         payload = case.openroko()
     else:
@@ -135,9 +137,14 @@ def build_prompt(case: Case, representation: str) -> str:
 def parse_structured_output(output: str) -> dict[str, Any]:
     """Parse strict JSON model output; markdown fences are intentionally rejected."""
     value = json.loads(output)
-    if not isinstance(value, dict) or set(value) != {"actions", "result"}:
-        raise ValueError("output must contain exactly actions and result")
-    if not isinstance(value["actions"], list) or not isinstance(value["result"], str):
+    if not isinstance(value, dict) or set(value) != {"actions", "box_count", "recurrent", "result"}:
+        raise ValueError("output must contain exactly actions, box_count, recurrent, and result")
+    if (
+        not isinstance(value["actions"], list)
+        or not isinstance(value["result"], str)
+        or value["box_count"] != 1
+        or not isinstance(value["recurrent"], bool)
+    ):
         raise ValueError("invalid output field types")
     normalized = []
     for action in value["actions"]:
@@ -148,7 +155,12 @@ def parse_structured_output(output: str) -> dict[str, Any]:
         if not all(isinstance(call, str) for call in action["calls"]):
             raise ValueError("calls must be a list of strings")
         normalized.append({"state": action["state"], "calls": action["calls"]})
-    return {"actions": normalized, "result": value["result"]}
+    return {
+        "actions": normalized,
+        "box_count": value["box_count"],
+        "recurrent": value["recurrent"],
+        "result": value["result"],
+    }
 
 
 def static_profile(cases: Iterable[Case] = CASES,
@@ -171,6 +183,8 @@ def static_profile(cases: Iterable[Case] = CASES,
                 {"state": action.state_operation, "calls": list(action.calls)}
                 for action in compiled.actions
             ],
+            "box_count": 1,
+            "recurrent": compiled.recurrent,
             "result": compiled.result_name,
         }
         row["dsl_matches_annotation"] = compiled_shape == case.expected()

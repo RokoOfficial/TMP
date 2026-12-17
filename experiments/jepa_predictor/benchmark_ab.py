@@ -128,6 +128,47 @@ def run_benchmark():
     cold_original = (("code", 0.5), ("texto", 0.3), ("web", 0.2))
     cold_result = cold_adapter.rank((0.0, 0.0), (1.0, 0.0), cold_original)
 
+    # Stress regime: code's transition depends on state sign. A single global
+    # mean delta is misspecified; the training set is balanced across signs.
+    stress_model = TransitionPredictor()
+    for i in range(5):
+        positive = (10.0 + i, -10.0)
+        negative = (-10.0 - i, -10.0)
+        stress_model.observe(positive, "code", add(positive, (3.0, 0.0)))
+        stress_model.observe(negative, "code", add(negative, (-1.0, 0.0)))
+        for action, delta in (("texto", (0.0, 1.0)), ("web", (2.0, 0.0))):
+            stress_model.observe(positive, action, add(positive, delta))
+            stress_model.observe(negative, action, add(negative, delta))
+    stress_state = (2.0, 0.0)
+    stress_goal = (5.0, 0.0)
+    stress_actions = ("code", "texto", "web")
+    stress_ranked = CandidatePlanner(stress_model).rank(
+        stress_state, stress_goal, stress_actions
+    )
+    stress_prediction = stress_ranked[0].action
+    stress_baseline = "code"  # semantic category identifies the state-conditioned expert
+    true_next = {
+        "code": add(stress_state, (3.0, 0.0)),
+        "texto": add(stress_state, (0.0, 1.0)),
+        "web": add(stress_state, (2.0, 0.0)),
+    }
+    stress_oracle = min(
+        stress_actions,
+        key=lambda action: (distance(true_next[action], stress_goal), action),
+    )
+    stress = {
+        "scenario": "state_dependent_transition",
+        "training": "balanced positive/negative state signs; test state has positive x",
+        "baseline_selected": stress_baseline,
+        "predictor_selected": stress_prediction,
+        "oracle_action": stress_oracle,
+        "baseline_success": distance(true_next[stress_baseline], stress_goal) <= 1e-9,
+        "predictor_success": distance(true_next[stress_prediction], stress_goal) <= 1e-9,
+        "predictor_code_error_l2": distance(
+            stress_model.predict(stress_state, "code"), true_next["code"]
+        ),
+    }
+
     payload = {
         "benchmark": "TMP deterministic routing A/B/C",
         "dataset": {
@@ -138,6 +179,7 @@ def run_benchmark():
             "train_test_overlap": False,
         },
         "results": results,
+        "state_dependent_stress": stress,
         "cold_start": {
             "fallback_applied": not cold_result.applied,
             "reason": cold_result.reason,

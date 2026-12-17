@@ -33,6 +33,16 @@ class ABCTest(unittest.TestCase):
         self.assertEqual(cold["reason"], "insufficient_evidence")
         self.assertTrue(cold["candidate_order_preserved"])
 
+    def test_state_dependent_dynamics_expose_mean_delta_failure(self):
+        result = run_benchmark()
+        stress = result["state_dependent_stress"]
+        self.assertEqual(stress["oracle_action"], "code")
+        self.assertTrue(stress["baseline_success"])
+        self.assertFalse(stress["predictor_success"])
+        self.assertFalse(stress["guarded_predictor_success"])
+        self.assertFalse(stress["fallback_applied"])
+        self.assertGreater(stress["predictor_code_error_l2"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

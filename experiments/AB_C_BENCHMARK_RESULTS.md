@@ -110,3 +110,48 @@ The original repository snapshot also lacks `utils/helpers.py`, `data/embeddings
 3. Report per-task predictions, confidence/evidence, fallback frequency, and confidence calibration.
 4. Restore or supply the missing legacy support files before attempting the full TMP + Motor11 end-to-end benchmark.
 5. Only after these gates, consider an optional integration behind a feature flag. Keep `main` unchanged.
+
+
+## OPENROKO V6.1 symbolic-control experiment (policy D)
+
+A fourth policy was added to test whether the same predictor/fallback decision path can be orchestrated through the owner's OPENROKO V6.1 notation.
+
+Supported notation in the experimental grammar v0.1:
+
+| Symbol | Implemented interpretation |
+|---|---|
+| `[]` | One enclosing program BOX |
+| `()⁰` | Begin a named state-operation block |
+| `^` | Invoke a registered CALL |
+| `≠` | Close the current action block; the next action may begin |
+| `Ω RESULT` | Require and return the final result value |
+| `∅ OPENROKO V6.1` | Program/language header |
+| `∞` | Declare that the architecture is recurrent |
+
+The interpreter validates action boundaries and registered operations, then executes exactly one pass. The `∞` marker does not create an unbounded loop; an external scheduler must explicitly request another pass. Nested boxes, branches, and loop exit conditions are not implemented in grammar v0.1.
+
+Policy D uses the same predictor, planner, uncertainty gate, fallback, task set, and oracle as policy C. Only the control-flow representation and dispatch mechanism differ. This isolates the effect of symbolic orchestration from the effect of prediction.
+
+### Observed parity
+
+A local Python smoke harness executed the parser/executor and the 60-task C/D decision path after correcting an ordering defect found in the first smoke test (candidate binding now occurs before prediction).
+
+| Check | Observation |
+|---|---|
+| Compiled action blocks | 3 |
+| Registered CALLs per pass | 6 |
+| Passes per task | 1 |
+| Held-out tasks | 60 |
+| C success rate | 100% |
+| D success rate | 100% |
+| C/D selected decisions | Identical on all 60 tasks |
+
+The first smoke test caught a real sequencing error: prediction was invoked before candidate names had been bound into the execution context. The program was reordered so candidate binding precedes prediction, and the smoke check then passed.
+
+### Performance interpretation
+
+In one local micro-run, mean decision latency was approximately 0.0348 ms for C and 0.0402 ms for D (about 1.16× for D). This single micro-measurement is not stable evidence and must not be generalized across machines or runs. It indicates that the current Python interpreter adds dispatch overhead rather than accelerating raw execution.
+
+**Conclusion:** policy D preserved C's decisions and made the control sequence explicit and mechanically checkable. It has not demonstrated faster LLM reasoning, lower token consumption, or lower end-to-end TMP latency. Those require separate measurements using actual model prompts/tokenization and, later, the complete TMP/Motor11 execution path.
+
+A dedicated GitHub Actions workflow was added at `.github/workflows/openroko-jepa-validation.yml` for Python 3.11 and 3.12. At the time this report was updated, no new run for the latest experimental commits was visible through the Actions results endpoint; therefore remote CI success for the OPENROKO additions is not claimed.

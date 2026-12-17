@@ -201,6 +201,7 @@ def run_model_trials(
     """
     if repetitions < 1:
         raise ValueError("repetitions must be >= 1")
+    cases = tuple(cases)
 
     results = []
     for repetition in range(repetitions):
@@ -250,7 +251,7 @@ def run_model_trials(
     return {
         "benchmark": "paired_natural_language_vs_openroko_model_trials",
         "repetitions": repetitions,
-        "cases": len(tuple(cases)) if not isinstance(cases, tuple) else len(cases),
+        "cases": len(cases),
         "summary": summary,
         "results": results,
         "protocol_warning": (

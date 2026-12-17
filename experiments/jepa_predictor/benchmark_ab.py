@@ -1,4 +1,4 @@
-"""Deterministic A/B/C benchmark for TMP routing and the JEPA-inspired predictor.
+"""Deterministic A/B/C/D benchmark for TMP routing, JEPA-inspired prediction, and OPENROKO control.
 
 This isolated harness evaluates the decision boundary, not the full legacy
 TMP + Motor11 stack. The original snapshot lacks utils/helpers.py and data

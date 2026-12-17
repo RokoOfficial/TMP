@@ -91,7 +91,7 @@ The experimental branch now includes `jepa_predictor/openroko_dsl.py`, a minimal
 
 The current grammar validates one outer BOX, named state-operation blocks, registered CALLs, explicit action terminators (`≠`), a final `Ω RESULT`, and the recurrent marker (`∞`). Execution is deliberately one-pass; loop scheduling and exit conditions remain external and must be specified before enabling repeated execution.
 
-The local smoke experiment found identical C/D decisions on all 60 held-out tasks and equal 100% success in the stationary synthetic fixture. The symbolic interpreter added a small amount of measured micro-run overhead; it did not demonstrate faster model reasoning or token reduction. See `AB_C_BENCHMARK_RESULTS.md` for the measurement boundary and limitations.
+The local smoke reproduction of the branch logic found identical C/D decisions on all 60 held-out tasks and equal 100% success in the stationary synthetic fixture; it was not a full checkout-based unittest run. The symbolic interpreter added a small amount of measured micro-run overhead; it did not demonstrate faster model reasoning or token reduction. See `AB_C_BENCHMARK_RESULTS.md` for the measurement boundary and limitations.
 
 Next validation:
 1. Measure parser/dispatch overhead over repeated runs with warm-up and confidence intervals.

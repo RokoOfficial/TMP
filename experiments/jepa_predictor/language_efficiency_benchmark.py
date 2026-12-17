@@ -102,9 +102,24 @@ CASES = (
 SHARED_INSTRUCTION = """You are evaluating a control-flow instruction. Interpret the
 provided task and return ONLY valid JSON with this exact schema:
 {"actions":[{"state":"UPPERCASE_NAME","calls":["UPPERCASE_CALL"]}],"result":"UPPERCASE_NAME"}.
+The task may be natural language or OPENROKO V6.1. Shared OPENROKO legend:
+[] encloses a BOX; (NAME)⁰ begins a named state operation; ^NAME invokes a
+registered CALL; ≠ ends the current action before the next action begins;
+Ω NAME declares the final result; ∅ OPENROKO V6.1 is the language header;
+∞ declares a recurrent architecture but does not request unbounded execution.
 Preserve action order, CALL order, and action boundaries. Do not invent, omit,
 merge, or reorder operations. The result field is the declared final result name.
 """
+
+
+def make_tiktoken_counter(model_name: str) -> Callable[[str], int]:
+    """Return a model-specific token counter; requires the optional tiktoken package."""
+    try:
+        import tiktoken
+    except ImportError as exc:
+        raise RuntimeError("install tiktoken to measure model-specific token counts") from exc
+    encoding = tiktoken.encoding_for_model(model_name)
+    return lambda text: len(encoding.encode(text))
 
 
 def build_prompt(case: Case, representation: str) -> str:
@@ -192,6 +207,8 @@ def run_model_trials(
     tokenizer: Callable[[str], int] | None = None,
     cases: Iterable[Case] = CASES,
     repetitions: int = 3,
+    model_label: str | None = None,
+    decoding_config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run paired prompts through one caller-supplied model.
 
@@ -229,6 +246,7 @@ def run_model_trials(
                     "representation": mode,
                     "latency_ms": elapsed_ms,
                     "prompt_tokens": tokenizer(prompt) if tokenizer else None,
+                    "output_tokens": tokenizer(raw) if tokenizer else None,
                     "valid_json": valid_json,
                     "exact_match": exact_match,
                     "error": error,
@@ -252,6 +270,9 @@ def run_model_trials(
         "benchmark": "paired_natural_language_vs_openroko_model_trials",
         "repetitions": repetitions,
         "cases": len(cases),
+        "model_label": model_label,
+        "decoding_config": dict(decoding_config) if decoding_config is not None else None,
+        "tokenizer_supplied": tokenizer is not None,
         "summary": summary,
         "results": results,
         "protocol_warning": (

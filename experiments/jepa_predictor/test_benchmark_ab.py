@@ -20,6 +20,11 @@ class ABCTest(unittest.TestCase):
             ["A_TMP_baseline", "B_predictor_advisory", "C_predictor_with_fallback"],
         )
         self.assertEqual({row["tasks"] for row in result["results"]}, {60})
+        baseline, predictor, guarded = result["results"]
+        self.assertGreater(predictor["success_rate"], baseline["success_rate"])
+        self.assertGreater(guarded["success_rate"], baseline["success_rate"])
+        self.assertEqual(predictor["success_rate"], 1.0)
+        self.assertEqual(guarded["success_rate"], 1.0)
 
     def test_predictor_and_fallback_beat_no_evidence_case_safely(self):
         result = run_benchmark()

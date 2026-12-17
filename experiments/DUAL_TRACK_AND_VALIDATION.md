@@ -69,7 +69,7 @@ These are unit tests of the scaffold and adapter mechanics. They do not demonstr
 
 ## A/B/C benchmark — first result
 
-A deterministic 60-task decision-boundary benchmark has now been implemented and executed in GitHub Actions. Results and equations are recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md): baseline success 33.33%, Predictor advisory 100%, Predictor plus fallback 100%; cold-start fallback preserved the candidate order. The test suite now contains 15 tests. The stationary benchmark passes for the predictor, but a state-dependent stress test demonstrates that both predictor policies can fail when one global action-delta mean is misspecified; the evidence-count fallback does not catch this. The latest run #7 has 15/15 tests passing on Python 3.11; Python 3.12 is pending.
+A deterministic 60-task decision-boundary benchmark and a state-dependent stress case have now been executed in GitHub Actions. Results and equations are recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md): stationary baseline success 33.33%, Predictor advisory 100%, Predictor plus fallback 100%; in the state-dependent stress case the unguarded predictor fails while the uncertainty-gated adapter falls back to the baseline and succeeds. Cold-start fallback also preserves candidate order. The test suite now contains 17 tests. A state-dependent stress test exposed a failure in the unguarded mean-delta predictor; we added per-action transition-dispersion tracking and an uncertainty-triggered fallback. The guarded policy now preserves the baseline candidate order and succeeds in that stress fixture. Latest run #13 passed 17/17 tests on Python 3.11 and 3.12.
 
 This is not yet a full original TMP + Motor11 comparison. The legacy repository snapshot is missing `utils/helpers.py`, `data/embeddings.json`, and `data/patterns.json`, so the original validators cannot currently be executed end-to-end from this checkout. The synthetic benchmark uses stationary fixed action deltas and must not be interpreted as generalization or production performance.
 
@@ -82,7 +82,7 @@ A GitHub Actions workflow has now been added at `.github/workflows/jepa-predicto
 - Can also be started manually with `workflow_dispatch`.
 - Tests Python 3.11 and 3.12 using the standard-library `unittest` runner.
 - First GitHub Actions run: **success** (run `50017871807`), validating the initial 10-test suite on Python 3.11 and 3.12.
-- A/B/C benchmark run: **success** (run `50018558850`), 14 tests passed on Python 3.11 and both matrix jobs succeeded.
-- Strengthened benchmark assertions: **success** (run `50018672874`), both Python matrix jobs completed successfully.
+- A/B/C benchmark run: **success** (run `50018558850`), 14 tests passed.
+- State-dependent stress and uncertainty-gate validation: **success** (run `50019169686`), 17 tests passed on Python 3.11 and Python 3.12.
 
 The workflow validates unit-test mechanics and the deterministic benchmark harness. It does not validate the full legacy TMP/Motor11 execution path, neural JEPA training, V-JEPA 2-AC compatibility, or authorize merging into `main`.

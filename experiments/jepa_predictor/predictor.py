@@ -63,6 +63,7 @@ class TransitionPredictor:
     def __init__(self) -> None:
         self._delta_sums: Dict[str, list[float]] = {}
         self._counts: Dict[str, int] = {}
+        self._delta_square_sums: Dict[str, list[float]] = {}
         self.dimension: int | None = None
 
     def observe(
@@ -81,6 +82,11 @@ class TransitionPredictor:
         if action not in self._delta_sums:
             self._delta_sums[action] = [0.0] * len(delta)
             self._counts[action] = 0
+            self._delta_square_sums[action] = [0.0] * len(delta)
+        self._delta_square_sums[action] = [
+            total + change * change
+            for total, change in zip(self._delta_square_sums[action], delta)
+        ]
         self._delta_sums[action] = [
             total + change
             for total, change in zip(self._delta_sums[action], delta)
@@ -96,6 +102,18 @@ class TransitionPredictor:
         count = self._counts[action]
         mean_delta = [value / count for value in self._delta_sums[action]]
         return tuple(value + delta for value, delta in zip(current, mean_delta))
+
+    def uncertainty(self, action: str) -> float:
+        """Return RMS per-dimension standard deviation of observed action deltas."""
+        if action not in self._counts:
+            raise KeyError(f"no observed transitions for action: {action}")
+        count = self._counts[action]
+        means = [value / count for value in self._delta_sums[action]]
+        variances = [
+            max(0.0, square_sum / count - mean * mean)
+            for square_sum, mean in zip(self._delta_square_sums[action], means)
+        ]
+        return sqrt(sum(variances) / len(variances))
 
     def observations(self, action: str | None = None) -> int:
         if action is None:

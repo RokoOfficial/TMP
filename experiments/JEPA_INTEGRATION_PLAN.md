@@ -25,6 +25,10 @@ Add an optional experimental prediction interface before selection/execution:
 
 The planner must return a ranking only. TMP policy/rules retain authority over allowed actions; Motor11 remains the execution boundary. No predicted outcome is treated as observed success.
 
+## First A/B/C benchmark result
+
+The first deterministic 60-task A/B/C run is recorded in [`AB_C_BENCHMARK_RESULTS.md`](AB_C_BENCHMARK_RESULTS.md). The hosted Python 3.11 run reported 33.33% success for the heuristic baseline and 100% for both predictor policies, with zero synthetic prediction error. This is a deliberately stationary toy environment, so it validates the decision interface and mean-delta arithmetic only; it is not evidence of real TMP task improvement or generalization. The legacy end-to-end validators could not be run from this repository snapshot because `utils/helpers.py`, `data/embeddings.json`, and `data/patterns.json` are absent.
+
 ## Required benchmark design
 
 Run identical deterministic task sets against:

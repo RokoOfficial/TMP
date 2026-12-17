@@ -1,6 +1,7 @@
 name: TMP JEPA and OPENROKO validation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - experiment/jepa-predictive-layer

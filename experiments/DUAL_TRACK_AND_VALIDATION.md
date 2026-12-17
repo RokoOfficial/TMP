@@ -76,3 +76,15 @@ B. TMP with predictor advisory ranking.
 C. TMP with predictor ranking plus confidence/evidence threshold and fallback.
 
 Use an independent task oracle; non-empty execution output is not sufficient evidence of task success. Record success, ranking accuracy/regret, prediction error, latency, fallback rate, and regressions. Keep both tracks available throughout evaluation.
+
+## Continuous validation on GitHub
+
+A GitHub Actions workflow has now been added at `.github/workflows/jepa-predictor-tests.yml` on the experimental branch.
+
+- Runs on pushes to `experiment/jepa-predictive-layer` when predictor code or the workflow changes.
+- Runs on pull requests targeting `main` when predictor code or the workflow changes.
+- Can also be started manually with `workflow_dispatch`.
+- Tests Python 3.11 and 3.12 using the standard-library `unittest` runner.
+- The first GitHub Actions result is pending; the earlier 10/10 result remains the isolated local validation described above.
+
+The workflow validates unit-test mechanics only. It does not replace the A/B/C benchmark or authorize merging into `main`.

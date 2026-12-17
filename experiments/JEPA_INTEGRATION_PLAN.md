@@ -83,3 +83,18 @@ V-JEPA 2.1 is a newer dense visual representation family in the same repository,
 - A numeric latent toy model is only an interface test.
 - Mean-delta dynamics can fail on multimodal or state-dependent transitions.
 - Goal distance alone may reward invalid or unsafe candidates; constraints and task oracle remain authoritative.
+
+
+## OPENROKO V6.1 control-flow layer
+
+The experimental branch now includes `jepa_predictor/openroko_dsl.py`, a minimal compiler/executor for the owner's symbolic control notation. Policy D in the A/B/C/D benchmark uses the same predictor and fallback as policy C, but dispatches the steps through the OPENROKO program.
+
+The current grammar validates one outer BOX, named state-operation blocks, registered CALLs, explicit action terminators (`≠`), a final `Ω RESULT`, and the recurrent marker (`∞`). Execution is deliberately one-pass; loop scheduling and exit conditions remain external and must be specified before enabling repeated execution.
+
+The local smoke experiment found identical C/D decisions on all 60 held-out tasks and equal 100% success in the stationary synthetic fixture. The symbolic interpreter added a small amount of measured micro-run overhead; it did not demonstrate faster model reasoning or token reduction. See `AB_C_BENCHMARK_RESULTS.md` for the measurement boundary and limitations.
+
+Next validation:
+1. Measure parser/dispatch overhead over repeated runs with warm-up and confidence intervals.
+2. Compare symbolic program length and actual model-token counts against a fixed natural-language control prompt.
+3. Test malformed programs, missing handlers, invalid state transitions, and deterministic replay.
+4. Only then evaluate whether the notation reduces LLM ambiguity or improves end-to-end TMP stability.

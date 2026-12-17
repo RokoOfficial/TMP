@@ -85,6 +85,6 @@ A GitHub Actions workflow has now been added at `.github/workflows/jepa-predicto
 - Runs on pull requests targeting `main` when predictor code or the workflow changes.
 - Can also be started manually with `workflow_dispatch`.
 - Tests Python 3.11 and 3.12 using the standard-library `unittest` runner.
-- The first GitHub Actions result is pending; the earlier 10/10 result remains the isolated local validation described above.
+- First GitHub Actions run: **success** (run `50017871807`). Both matrix jobs, Python 3.11 and Python 3.12, completed successfully, including the unit-test step. This is the first CI confirmation of the test suite on GitHub.
 
 The workflow validates unit-test mechanics only. It does not replace the A/B/C benchmark or authorize merging into `main`.

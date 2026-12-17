@@ -149,8 +149,12 @@ def run_benchmark():
     stress_adapter = TMPPredictionAdapter(stress_model, min_observations=2)
     stress_candidates = tuple((action, 1.0 / len(stress_actions)) for action in stress_actions)
     stress_guarded = stress_adapter.rank(stress_state, stress_goal, stress_candidates)
-    stress_c_prediction = stress_guarded.candidates[0][0]
     stress_baseline = "code"  # semantic category identifies the state-conditioned expert
+    stress_c_prediction = (
+        stress_guarded.candidates[0][0]
+        if stress_guarded.applied
+        else stress_baseline
+    )
     true_next = {
         "code": add(stress_state, (3.0, 0.0)),
         "texto": add(stress_state, (0.0, 1.0)),

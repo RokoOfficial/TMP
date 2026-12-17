@@ -16,8 +16,8 @@ class OpenRokoDslTests(unittest.TestCase):
         self.assertEqual(
             [(step.state_operation, step.calls) for step in program.actions],
             [
-                ("STATE", ("BIND_STATE", "PREDICT")),
-                ("CANDIDATES", ("PLAN", "GATE")),
+                ("STATE", ("BIND_STATE",)),
+                ("CANDIDATES", ("BIND_CANDIDATES", "PREDICT", "PLAN", "GATE")),
                 ("DECISION", ("EMIT",)),
             ],
         )
@@ -46,7 +46,7 @@ class OpenRokoDslTests(unittest.TestCase):
             {name: state(name) for name in ("STATE", "CANDIDATES", "DECISION")},
             {
                 name: call(name)
-                for name in ("BIND_STATE", "PREDICT", "PLAN", "GATE", "EMIT")
+                for name in ("BIND_STATE", "BIND_CANDIDATES", "PREDICT", "PLAN", "GATE", "EMIT")
             },
         )
 
@@ -54,8 +54,8 @@ class OpenRokoDslTests(unittest.TestCase):
         self.assertEqual(
             events,
             [
-                "(STATE)⁰", "^BIND_STATE", "^PREDICT",
-                "(CANDIDATES)⁰", "^PLAN", "^GATE",
+                "(STATE)⁰", "^BIND_STATE",
+                "(CANDIDATES)⁰", "^BIND_CANDIDATES", "^PREDICT", "^PLAN", "^GATE",
                 "(DECISION)⁰", "^EMIT",
             ],
         )
@@ -109,7 +109,7 @@ class OpenRokoDslTests(unittest.TestCase):
                 program,
                 {},
                 {name: lambda ctx: None for name in ("STATE", "CANDIDATES", "DECISION")},
-                {name: lambda ctx: None for name in ("BIND_STATE", "PREDICT", "PLAN", "GATE", "EMIT")},
+                {name: lambda ctx: None for name in ("BIND_STATE", "BIND_CANDIDATES", "PREDICT", "PLAN", "GATE", "EMIT")},
             )
 
 

@@ -146,6 +146,10 @@ def run_benchmark():
         stress_state, stress_goal, stress_actions
     )
     stress_prediction = stress_ranked[0].action
+    stress_adapter = TMPPredictionAdapter(stress_model, min_observations=2)
+    stress_candidates = tuple((action, 1.0 / len(stress_actions)) for action in stress_actions)
+    stress_guarded = stress_adapter.rank(stress_state, stress_goal, stress_candidates)
+    stress_c_prediction = stress_guarded.candidates[0][0]
     stress_baseline = "code"  # semantic category identifies the state-conditioned expert
     true_next = {
         "code": add(stress_state, (3.0, 0.0)),
@@ -161,9 +165,12 @@ def run_benchmark():
         "training": "balanced positive/negative state signs; test state has positive x",
         "baseline_selected": stress_baseline,
         "predictor_selected": stress_prediction,
+        "guarded_predictor_selected": stress_c_prediction,
+        "fallback_applied": not stress_guarded.applied,
         "oracle_action": stress_oracle,
         "baseline_success": distance(true_next[stress_baseline], stress_goal) <= 1e-9,
         "predictor_success": distance(true_next[stress_prediction], stress_goal) <= 1e-9,
+        "guarded_predictor_success": distance(true_next[stress_c_prediction], stress_goal) <= 1e-9,
         "predictor_code_error_l2": distance(
             stress_model.predict(stress_state, "code"), true_next["code"]
         ),

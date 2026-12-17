@@ -49,6 +49,8 @@ class LanguageEfficiencyBenchmarkTests(unittest.TestCase):
         self.assertEqual(report["summary"]["openroko"]["exact_match_rate"], 1.0)
         self.assertEqual(report["summary"]["natural_language"]["trials"], 2)
         self.assertEqual(report["summary"]["openroko"]["trials"], 2)
+        self.assertEqual(report["paired_summary"]["ties"], 2)
+        self.assertEqual(report["paired_summary"]["openroko_exact_match_wins"], 0)
 
     def test_invalid_model_output_is_counted_as_failure(self):
         case = CASES[0]

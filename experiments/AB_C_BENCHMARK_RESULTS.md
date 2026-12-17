@@ -76,6 +76,25 @@ A separate cold-start case included an authorized candidate with no transition o
 
 GitHub Actions run #4 completed successfully on Python 3.11 and Python 3.12. The Python 3.11 job log reports **14 tests passed, 0 failed**; the Python 3.12 matrix job also completed successfully. This includes the original 10 Predictor/adapter tests and four benchmark tests. The benchmark is also executed from the test suite, so its deterministic JSON metrics appear in the job log.
 
+
+## State-dependent stress test
+
+A second regime was added to test a known limitation of the current predictor: it stores one global mean delta per action and does not condition the transition on the current state.
+
+In this fixture, the true `code` action moves +3 on the positive-x side and -1 on the negative-x side. Training is balanced across both sides, so the learned global mean is +1. At a positive-x held-out state, the baseline semantic hint chooses `code` and reaches the goal; both the unguarded predictor and the current evidence-only fallback adapter choose `web` instead. The predicted `code` next-state error is L2 = **2.0**.
+
+| Policy | Selected action | Actual task success |
+|---|---|---:|
+| TMP semantic baseline | code | Yes |
+| Predictor advisory | web | No |
+| Predictor + evidence fallback | web | No |
+
+The adapter does not fall back here because it has enough observations for every candidate. This exposes a gap: **sample count is not confidence**. The current fallback gate checks evidence quantity, but it does not detect state-dependent model error or distribution shift.
+
+This is a useful negative result. The next implementation should add a prediction-error/confidence gate, preferably calibrated on held-out transitions, and should retain baseline routing when the model is uncertain. Merely increasing `min_observations` would not solve a systematically misspecified transition model.
+
+The latest CI run [#7](https://github.com/RokoOfficial/TMP/actions/runs/50018927611) reports **15/15 tests passed on Python 3.11**; the Python 3.12 matrix job is still pending at the time this report was updated.
+
 ## Interpretation — what this proves and what it does not
 
 The result demonstrates that the current mean-delta predictor can improve routing on this deliberately bounded stationary synthetic environment. It also confirms that the adapter preserves the authorized candidate set and falls back when one candidate lacks sufficient evidence.

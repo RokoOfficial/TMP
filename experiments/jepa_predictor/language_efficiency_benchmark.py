@@ -280,6 +280,60 @@ def run_model_trials(
                 if all(row["prompt_tokens"] is not None for row in subset) else None
             ),
         }
+    by_key = {
+        (row["case_id"], row["repetition"], row["representation"]): row
+        for row in results
+    }
+    paired = []
+    for case in cases:
+        for repetition in range(repetitions):
+            natural = by_key[(case.case_id, repetition, "natural_language")]
+            symbolic = by_key[(case.case_id, repetition, "openroko")]
+            pair = {
+                "case_id": case.case_id,
+                "repetition": repetition,
+                "openroko_minus_natural_exact_match": (
+                    int(symbolic["exact_match"]) - int(natural["exact_match"])
+                ),
+                "openroko_over_natural_latency_ratio": (
+                    symbolic["latency_ms"] / natural["latency_ms"]
+                    if natural["latency_ms"] > 0 else None
+                ),
+            }
+            if natural["prompt_tokens"] is not None and symbolic["prompt_tokens"] is not None:
+                pair["openroko_minus_natural_prompt_tokens"] = (
+                    symbolic["prompt_tokens"] - natural["prompt_tokens"]
+                )
+            paired.append(pair)
+
+    latency_ratios = [
+        pair["openroko_over_natural_latency_ratio"]
+        for pair in paired
+        if pair["openroko_over_natural_latency_ratio"] is not None
+    ]
+    token_deltas = [
+        pair["openroko_minus_natural_prompt_tokens"]
+        for pair in paired
+        if "openroko_minus_natural_prompt_tokens" in pair
+    ]
+    paired_summary = {
+        "openroko_exact_match_wins": sum(
+            pair["openroko_minus_natural_exact_match"] > 0 for pair in paired
+        ),
+        "ties": sum(
+            pair["openroko_minus_natural_exact_match"] == 0 for pair in paired
+        ),
+        "natural_language_exact_match_wins": sum(
+            pair["openroko_minus_natural_exact_match"] < 0 for pair in paired
+        ),
+        "mean_openroko_over_natural_latency_ratio": (
+            sum(latency_ratios) / len(latency_ratios) if latency_ratios else None
+        ),
+        "mean_openroko_minus_natural_prompt_tokens": (
+            sum(token_deltas) / len(token_deltas) if token_deltas else None
+        ),
+    }
+
     return {
         "benchmark": "paired_natural_language_vs_openroko_model_trials",
         "repetitions": repetitions,
@@ -288,6 +342,8 @@ def run_model_trials(
         "decoding_config": dict(decoding_config) if decoding_config is not None else None,
         "tokenizer_supplied": tokenizer is not None,
         "summary": summary,
+        "paired_summary": paired_summary,
+        "paired_results": paired,
         "results": results,
         "protocol_warning": (
             "Comparability depends on model_runner using the exact same model/version, "
